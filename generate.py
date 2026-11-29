@@ -209,163 +209,337 @@ PINS = {1: (140, 34), 2: (262, 52), 3: (38, 48), 4: (272, 18), 5: (215, 52),
 
 
 # --------------------------------------------------------------------- art
+# Palette shared by every illustration, so a colour change is one edit.
+WHITE = (255, 255, 255)
+GOLD = (255, 210, 90)
+LEAF = (18, 110, 60)
+DUSK = (10, 16, 34)
+SLATE = (40, 48, 70)
+EARTH = (30, 26, 22)
+STONE = (70, 62, 52)
+EMBER = (240, 90, 20)
+AMBER = (250, 190, 40)
+PEACH = (250, 160, 40)
+MIST = (240, 240, 240)
+
+
+def _big_word(draw, box, big, size=30):
+    """The big number or word in a hero panel's bottom-right corner."""
+    x0, y0, x1, y1 = box
+    fnt = load_font(True, size)
+    wide = draw.textlength(big, font=fnt)
+    draw.text((x1 - wide - 10, y1 - 40), big, font=fnt, fill=WHITE)
+
+
+def _motif_bags(draw, box, bg):
+    """Three shopping bags under two pale dots."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    base = y0 + 84
+    for left, tall, shade in ((x0 + 26, 58, (235, 120, 40)),
+                              (mid - 30, 68, (250, 190, 40)),
+                              (x1 - 86, 58, (120, 200, 220))):
+        top = base - tall
+        draw.rectangle([left, top, left + 56, base], fill=shade)
+        draw.arc([left + 12, top - 16, left + 44, top + 8],
+                 180, 360, fill=shade, width=4)
+    for dot in (x0 + 14, x1 - 46):
+        draw.ellipse([dot, y0 + 12, dot + 26, y0 + 38], fill=WHITE)
+
+
+def _motif_ballot(draw, box, bg):
+    """A ballot box with a ticked paper slip and a pale sun."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    top = y0 + 32
+    draw.rectangle([mid - 40, top + 8, mid + 40, y0 + 84], fill=WHITE)
+    draw.rectangle([mid - 48, top, mid + 48, top + 10], fill=MIST)
+    draw.rectangle([mid - 12, top + 2, mid + 12, top + 8], fill=bg)
+    draw.polygon([(mid - 52, y0 + 8), (mid - 30, y0 + 8),
+                  (mid - 30, top + 2), (mid - 52, top + 2)], fill=WHITE)
+    draw.polygon([(mid - 46, y0 + 22), (mid - 40, y0 + 28),
+                  (mid - 32, y0 + 16)], fill=LEAF)
+    draw.ellipse([x0 + 16, y0 + 12, x0 + 40, y0 + 36], fill=GOLD)
+    draw.ellipse([x1 - 40, y0 + 10, x1 - 16, y0 + 34], fill=WHITE)
+
+
+def _motif_night(draw, box, bg):
+    """A city skyline at night under a low orange sun."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    ground = y1 - 30
+    draw.rectangle([x0, ground, x1, y1], fill=DUSK)
+    for left, tall in ((x0 + 18, 44), (x0 + 66, 58), (x0 + 118, 40),
+                       (x0 + 168, 52), (x0 + 218, 46), (x0 + 262, 36)):
+        draw.rectangle([left, ground - tall, left + 36, ground], fill=SLATE)
+    draw.ellipse([mid - 30, y0 + 30, mid + 30, y0 + 84], fill=EMBER)
+    draw.ellipse([mid - 16, y0 + 46, mid + 16, y0 + 84], fill=AMBER)
+    for px, py in ((x0 + 22, y0 + 12), (x1 - 30, y0 + 16), (x0 + 60, y0 + 24),
+                   (mid + 60, y0 + 10)):
+        draw.ellipse([px, py, px + 4, py + 4], fill=WHITE)
+
+
+def _motif_sun(draw, box, bg):
+    """A rising sun over a ballot box with a green tick."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.ellipse([mid - 34, y0 + 8, mid + 34, y0 + 66], fill=GOLD)
+    draw.ellipse([mid - 22, y0 + 20, mid + 22, y0 + 54], fill=PEACH)
+    draw.rectangle([mid - 42, y0 + 58, mid + 42, y0 + 84], fill=WHITE)
+    draw.rectangle([mid - 50, y0 + 50, mid + 50, y0 + 60], fill=MIST)
+    draw.line([mid - 14, y0 + 70, mid - 4, y0 + 80, mid + 16, y0 + 62],
+              fill=LEAF, width=4)
+
+
+def _motif_quake(draw, box, bg):
+    """A cracked skyline: buildings, a zigzag fault and a pale sun."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    ground = y1 - 26
+    draw.rectangle([x0, ground, x1, y1], fill=EARTH)
+    for left, tall in ((x0 + 16, 40), (x0 + 64, 54), (x0 + 116, 44),
+                       (x0 + 168, 58), (x0 + 220, 42), (x0 + 264, 34)):
+        draw.rectangle([left, ground - tall, left + 34, ground], fill=STONE)
+    draw.line([x0 + 10, ground, x0 + 90, ground - 26, x0 + 150, ground - 4,
+               x0 + 230, ground - 32, x1 - 10, ground - 8], fill=GOLD, width=4)
+    draw.ellipse([mid - 26, y0 + 12, mid + 26, y0 + 52], fill=GOLD)
+
+
+# Every illustration is a small per-kind drawing on a coloured panel.
+# Kinds are dispatched through a table, so adding a motif means adding
+# a function, not another branch in the two wrappers below.
+SCENE_KINDS = {"bags": _motif_bags, "ballot": _motif_ballot,
+               "night": _motif_night, "sun": _motif_sun,
+               "quake": _motif_quake}
+
+
 def scene(draw, box, kind, big, bg):
     """Flat illustration for a hero card: a simple motif plus a big word."""
-    x0, y0, x1, y1 = box
     draw.rectangle(box, fill=bg)
-    cx = (x0 + x1) // 2
-    white = (255, 255, 255)
-    if kind == "bags":
-        for bx, bh, shade in ((x0 + 26, 58, (235, 120, 40)),
-                              (cx - 30, 68, (250, 190, 40)),
-                              (x1 - 86, 58, (120, 200, 220))):
-            draw.rectangle([bx, y0 + 84 - bh, bx + 56, y0 + 84], fill=shade)
-            draw.arc([bx + 12, y0 + 84 - bh - 16, bx + 44, y0 + 84 - bh + 8],
-                     180, 360, fill=shade, width=4)
-        for xx in (x0 + 14, x1 - 46):
-            draw.ellipse([xx, y0 + 12, xx + 26, y0 + 38], fill=white)
-    elif kind == "ballot":
-        draw.rectangle([cx - 40, y0 + 40, cx + 40, y0 + 84], fill=white)
-        draw.rectangle([cx - 48, y0 + 32, cx + 48, y0 + 42], fill=(240, 240, 240))
-        draw.rectangle([cx - 12, y0 + 34, cx + 12, y0 + 40], fill=bg)
-        draw.polygon([(cx - 52, y0 + 8), (cx - 30, y0 + 8), (cx - 30, y0 + 34),
-                      (cx - 52, y0 + 34)], fill=white)
-        draw.polygon([(cx - 46, y0 + 22), (cx - 40, y0 + 28), (cx - 32, y0 + 16)],
-                     fill=(18, 110, 60))
-        draw.ellipse([x0 + 16, y0 + 12, x0 + 40, y0 + 36], fill=(255, 210, 90))
-        draw.ellipse([x1 - 40, y0 + 10, x1 - 16, y0 + 34], fill=white)
-    elif kind == "night":
-        draw.rectangle([x0, y1 - 30, x1, y1], fill=(10, 16, 34))
-        for bx, bh in ((x0 + 18, 44), (x0 + 66, 58), (x0 + 118, 40),
-                       (x0 + 168, 52), (x0 + 218, 46), (x0 + 262, 36)):
-            draw.rectangle([bx, y1 - 30 - bh, bx + 36, y1 - 30], fill=(40, 48, 70))
-        draw.ellipse([cx - 30, y0 + 30, cx + 30, y0 + 84], fill=(240, 90, 20))
-        draw.ellipse([cx - 16, y0 + 46, cx + 16, y0 + 84], fill=(250, 190, 40))
-        for px, py in ((x0 + 22, y0 + 12), (x1 - 30, y0 + 16), (x0 + 60, y0 + 24),
-                       (cx + 60, y0 + 10)):
-            draw.ellipse([px, py, px + 4, py + 4], fill=white)
-    elif kind == "sun":
-        draw.ellipse([cx - 34, y0 + 8, cx + 34, y0 + 66], fill=(255, 210, 90))
-        draw.ellipse([cx - 22, y0 + 20, cx + 22, y0 + 54], fill=(250, 160, 40))
-        draw.rectangle([cx - 42, y0 + 58, cx + 42, y0 + 84], fill=white)
-        draw.rectangle([cx - 50, y0 + 50, cx + 50, y0 + 60], fill=(240, 240, 240))
-        draw.line([cx - 14, y0 + 70, cx - 4, y0 + 80, cx + 16, y0 + 62],
-                  fill=(18, 110, 60), width=4)
-    elif kind == "quake":
-        draw.rectangle([x0, y1 - 26, x1, y1], fill=(30, 26, 22))
-        for bx, bh in ((x0 + 16, 40), (x0 + 64, 54), (x0 + 116, 44),
-                       (x0 + 168, 58), (x0 + 220, 42), (x0 + 264, 34)):
-            draw.rectangle([bx, y1 - 26 - bh, bx + 34, y1 - 26], fill=(70, 62, 52))
-        draw.line([x0 + 10, y1 - 26, x0 + 90, y1 - 52, x0 + 150, y1 - 30,
-                   x0 + 230, y1 - 58, x1 - 10, y1 - 34], fill=(255, 210, 90),
-                  width=4)
-        draw.ellipse([cx - 26, y0 + 12, cx + 26, y0 + 52], fill=(255, 210, 90))
-    fnt = load_font(True, 30)
-    draw.text((x1 - draw.textlength(big, font=fnt) - 10, y1 - 40), big,
-              font=fnt, fill=white)
+    SCENE_KINDS[kind](draw, box, bg)
+    _big_word(draw, box, big)
+
+
+def _panel_sea(draw, box, bg):
+    """Three waves under a white triangle sail."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    left = x0 + 14
+    right = x1 - 14
+    for yy in (y0 + 22, y0 + 38, y0 + 54):
+        draw.arc([left, yy - 10, right, yy + 16], 0, 180, fill=WHITE, width=3)
+    draw.polygon([(mid - 34, y0 + 10), (mid + 34, y0 + 10), (mid, y0 + 34)],
+                 fill=WHITE)
+
+
+def _panel_chess(draw, box, bg):
+    """A five-by-three checkerboard with a white pawn dot."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    for col in range(5):
+        for row in range(3):
+            if (col + row) % 2 == 0:
+                left = x0 + 12 + col * 16
+                top = y0 + 10 + row * 16
+                draw.rectangle([left, top, left + 16, top + 16], fill=WHITE)
+    draw.ellipse([mid + 20, y0 + 12, mid + 40, y0 + 32], fill=WHITE)
+
+
+def _panel_missile(draw, box, bg):
+    """A white missile nose over its body."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.polygon([(mid - 6, y0 + 6), (mid + 6, y0 + 6), (mid, y0 + 26)],
+                 fill=WHITE)
+    draw.rectangle([mid - 6, y0 + 26, mid + 6, y0 + 48], fill=WHITE)
+
+
+def _panel_court(draw, box, bg):
+    """Three court columns on a shared base."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    for left in (x0 + 18, mid - 4, x1 - 34):
+        draw.rectangle([left, y0 + 14, left + 14, y0 + 44], fill=WHITE)
+    base = y0 + 44
+    draw.rectangle([x0 + 10, base, x1 - 10, base + 6], fill=WHITE)
+
+
+def _panel_jet(draw, box, bg):
+    """A paper plane, a radar sweep and a small arrow."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    nose = x1 - 14
+    draw.polygon([(x0 + 20, y0 + 38), (nose - 16, y0 + 26), (nose, y0 + 32),
+                  (nose - 16, y0 + 38), (x0 + 20, y0 + 44)], fill=WHITE)
+    draw.polygon([(mid - 10, y0 + 14), (mid + 6, y0 + 14), (mid + 2, y0 + 34),
+                  (mid - 14, y0 + 34)], fill=WHITE)
+    draw.polygon([(mid + 8, y0 + 40), (mid + 22, y0 + 40), (mid + 16, y0 + 52),
+                  (mid + 4, y0 + 52)], fill=WHITE)
+
+
+def _panel_down(draw, box, bg):
+    """A falling line with an arrowhead at its end."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    tip = x1 - 18
+    draw.line([x0 + 18, y0 + 16, mid, y0 + 34, tip, y0 + 52],
+              fill=WHITE, width=5)
+    draw.polygon([(tip, y0 + 52), (tip - 16, y0 + 46), (tip - 12, y0 + 60)],
+                 fill=WHITE)
+
+
+def _panel_chart(draw, box, bg):
+    """A rising chart line with an arrowhead."""
+    x0, y0, x1, y1 = box
+    end = x0 + 148
+    draw.line([x0 + 16, y0 + 52, x0 + 60, y0 + 36, x0 + 104, y0 + 42,
+               end, y0 + 22], fill=WHITE, width=5)
+    draw.polygon([(end, y0 + 22), (end + 12, y0 + 22), (end, y0 + 34)],
+                 fill=WHITE)
+
+
+def _panel_storm(draw, box, bg):
+    """Two storm clouds and a gold lightning bolt."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.ellipse([mid - 34, y0 + 12, mid + 10, y0 + 40], fill=WHITE)
+    draw.ellipse([mid - 10, y0 + 6, mid + 34, y0 + 34], fill=WHITE)
+    draw.polygon([(mid - 6, y0 + 36), (mid + 8, y0 + 36), (mid - 2, y0 + 52),
+                  (mid + 12, y0 + 52), (mid - 8, y0 + 74), (mid + 2, y0 + 52),
+                  (mid - 10, y0 + 52)], fill=GOLD)
+
+
+def _panel_shield(draw, box, bg):
+    """A shield with a check mark cut out of it."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.polygon([(mid, y0 + 8), (mid + 26, y0 + 18), (mid + 26, y0 + 44),
+                  (mid, y0 + 62), (mid - 26, y0 + 44), (mid - 26, y0 + 18)],
+                 fill=WHITE)
+    draw.line([mid - 12, y0 + 34, mid - 4, y0 + 44, mid + 14, y0 + 24],
+              fill=bg, width=4)
+
+
+def _panel_bat(draw, box, bg):
+    """A cricket bat with a gold ball beside it."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.rectangle([mid - 24, y0 + 10, mid - 8, y0 + 52], fill=WHITE)
+    draw.rectangle([mid - 22, y0 + 52, mid - 10, y0 + 66], fill=WHITE)
+    draw.ellipse([mid + 12, y0 + 14, mid + 34, y0 + 36], fill=GOLD)
+
+
+def _panel_quake(draw, box, bg):
+    """A zigzag fault line under a gold sun."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    pts = [x0 + 10, y0 + 56, x0 + 60, y0 + 30, x0 + 110, y0 + 52,
+           x0 + 160, y0 + 28]
+    draw.line(pts, fill=WHITE, width=4)
+    draw.ellipse([mid - 24, y0 + 8, mid + 24, y0 + 44], fill=GOLD)
+
+
+def _panel_drop(draw, box, bg):
+    """A white water drop."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.polygon([(mid, y0 + 6), (mid + 22, y0 + 34), (mid + 22, y0 + 44),
+                  (mid, y0 + 56), (mid - 22, y0 + 44), (mid - 22, y0 + 34)],
+                 fill=WHITE)
+    draw.ellipse([mid - 22, y0 + 28, mid + 22, y0 + 56], fill=WHITE)
+
+
+def _panel_star(draw, box, bg):
+    """A ten-pointed gold star."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.polygon([(mid, y0 + 6), (mid + 10, y0 + 26), (mid + 32, y0 + 28),
+                  (mid + 16, y0 + 42), (mid + 22, y0 + 62), (mid, y0 + 50),
+                  (mid - 22, y0 + 62), (mid - 16, y0 + 42), (mid - 32, y0 + 28),
+                  (mid - 10, y0 + 26)], fill=GOLD)
+
+
+def _panel_lock(draw, box, bg):
+    """A padlock with its keyhole cut out."""
+    x0, y0, x1, y1 = box
+    lx = x0 + 34
+    draw.rectangle([lx - 18, y0 + 28, lx + 18, y0 + 60], fill=WHITE)
+    draw.arc([lx - 12, y0 + 10, lx + 12, y0 + 36], 180, 360, fill=WHITE,
+             width=5)
+    draw.ellipse([lx - 3, y0 + 38, lx + 3, y0 + 44], fill=bg)
+    draw.rectangle([lx - 2, y0 + 42, lx + 2, y0 + 52], fill=bg)
+
+
+def _panel_camera(draw, box, bg):
+    """A camera body with a lens and a viewfinder bump."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.rectangle([mid - 34, y0 + 18, mid + 34, y0 + 62], fill=WHITE)
+    draw.ellipse([mid - 14, y0 + 28, mid + 14, y0 + 56], fill=bg)
+    draw.ellipse([mid - 8, y0 + 34, mid + 8, y0 + 50], fill=WHITE)
+    draw.rectangle([mid - 12, y0 + 10, mid + 12, y0 + 18], fill=WHITE)
+
+
+def _panel_flag(draw, box, bg):
+    """A flagpole with a gold flag."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    draw.rectangle([mid - 4, y0 + 10, mid, y0 + 66], fill=WHITE)
+    draw.polygon([(mid, y0 + 10), (mid + 36, y0 + 18), (mid, y0 + 28)],
+                 fill=GOLD)
+
+
+def _panel_cross(draw, box, bg):
+    """A white medical cross."""
+    x0, y0, x1, y1 = box
+    kx = x0 + 34
+    draw.rectangle([kx - 7, y0 + 10, kx + 7, y0 + 56], fill=WHITE)
+    draw.rectangle([kx - 22, y0 + 22, kx + 22, y0 + 36], fill=WHITE)
+
+
+def _panel_ballot(draw, box, bg):
+    """A ballot box with a ticked paper slip, sized for a mid card."""
+    x0, y0, x1, y1 = box
+    mid = (x0 + x1) // 2
+    top = y0 + 38
+    draw.rectangle([mid - 26, top + 6, mid + 26, y0 + 72], fill=WHITE)
+    draw.rectangle([mid - 32, top, mid + 32, top + 8], fill=MIST)
+    draw.rectangle([mid - 8, top + 2, mid + 8, top + 6], fill=bg)
+    draw.polygon([(mid - 36, y0 + 12), (mid - 18, y0 + 12),
+                  (mid - 18, top - 2), (mid - 36, top - 2)], fill=WHITE)
+    draw.polygon([(mid - 32, y0 + 24), (mid - 27, y0 + 29),
+                  (mid - 20, y0 + 18)], fill=LEAF)
+    draw.ellipse([x0 + 12, y0 + 10, x0 + 30, y0 + 28], fill=GOLD)
+
+
+PANEL_KINDS = {"sea": _panel_sea, "oil": _panel_sea, "chess": _panel_chess,
+               "missile": _panel_missile, "court": _panel_court,
+               "jet": _panel_jet, "radar": _panel_jet, "down": _panel_down,
+               "chart": _panel_chart, "storm": _panel_storm,
+               "shield": _panel_shield, "bat": _panel_bat,
+               "quake": _panel_quake, "drop": _panel_drop, "ballot": _panel_ballot,
+               "star": _panel_star, "lock": _panel_lock,
+               "camera": _panel_camera, "flag": _panel_flag,
+               "cross": _panel_cross}
+
+
+def _big_word_fit(draw, box, big):
+    """The big word in a mid card, shrunk until it fits the panel."""
+    x0, y0, x1, y1 = box
+    limit = (x1 - x0) - 16
+    size = 30
+    while size > 14 and draw.textlength(big, font=load_font(True, size)) > limit:
+        size -= 2
+    fnt = load_font(True, size)
+    wide = draw.textlength(big, font=fnt)
+    draw.text((x1 - wide - 8, y1 - size - 8), big, font=fnt, fill=WHITE)
 
 
 def panel(draw, box, kind, big, bg):
     """Big visual panel for a mid card: a simple motif plus a big word."""
-    x0, y0, x1, y1 = box
     draw.rectangle(box, fill=bg)
-    cx = (x0 + x1) // 2
-    white = (255, 255, 255)
-    if kind in ("sea", "oil"):
-        for yy in (y0 + 22, y0 + 38, y0 + 54):
-            draw.arc([x0 + 14, yy - 10, x1 - 14, yy + 16], 0, 180,
-                     fill=white, width=3)
-        draw.polygon([(cx - 34, y0 + 10), (cx + 34, y0 + 10), (cx, y0 + 34)],
-                     fill=white)
-    elif kind == "chess":
-        for i in range(5):
-            for j in range(3):
-                if (i + j) % 2 == 0:
-                    draw.rectangle([x0 + 12 + i * 16, y0 + 10 + j * 16,
-                                    x0 + 28 + i * 16, y0 + 26 + j * 16],
-                                   fill=white)
-        draw.ellipse([cx + 20, y0 + 12, cx + 40, y0 + 32], fill=white)
-    elif kind == "missile":
-        draw.polygon([(cx - 6, y0 + 6), (cx + 6, y0 + 6), (cx, y0 + 26)],
-                     fill=white)
-        draw.rectangle([cx - 6, y0 + 26, cx + 6, y0 + 48], fill=white)
-    elif kind == "court":
-        for xx in (x0 + 18, cx - 4, x1 - 34):
-            draw.rectangle([xx, y0 + 14, xx + 14, y0 + 44], fill=white)
-        draw.rectangle([x0 + 10, y0 + 44, x1 - 10, y0 + 50], fill=white)
-    elif kind in ("jet", "radar"):
-        draw.polygon([(x0 + 20, y0 + 38), (x1 - 30, y0 + 26), (x1 - 14, y0 + 32),
-                      (x1 - 30, y0 + 38), (x0 + 20, y0 + 44)], fill=white)
-        draw.polygon([(cx - 10, y0 + 14), (cx + 6, y0 + 14), (cx + 2, y0 + 34),
-                      (cx - 14, y0 + 34)], fill=white)
-        draw.polygon([(cx + 8, y0 + 40), (cx + 22, y0 + 40), (cx + 16, y0 + 52),
-                      (cx + 4, y0 + 52)], fill=white)
-    elif kind == "down":
-        draw.line([x0 + 18, y0 + 16, cx, y0 + 34, x1 - 18, y0 + 52],
-                  fill=white, width=5)
-        draw.polygon([(x1 - 18, y0 + 52), (x1 - 34, y0 + 46), (x1 - 30, y0 + 60)],
-                     fill=white)
-    elif kind == "chart":
-        draw.line([x0 + 16, y0 + 52, x0 + 60, y0 + 36, x0 + 104, y0 + 42,
-                   x0 + 148, y0 + 22], fill=white, width=5)
-        draw.polygon([(x0 + 148, y0 + 22), (x0 + 160, y0 + 22), (x0 + 148, y0 + 34)],
-                     fill=white)
-    elif kind == "storm":
-        draw.ellipse([cx - 34, y0 + 12, cx + 10, y0 + 40], fill=white)
-        draw.ellipse([cx - 10, y0 + 6, cx + 34, y0 + 34], fill=white)
-        draw.polygon([(cx - 6, y0 + 36), (cx + 8, y0 + 36), (cx - 2, y0 + 52),
-                      (cx + 12, y0 + 52), (cx - 8, y0 + 74), (cx + 2, y0 + 52),
-                      (cx - 10, y0 + 52)], fill=(255, 210, 90))
-    elif kind == "shield":
-        draw.polygon([(cx, y0 + 8), (cx + 26, y0 + 18), (cx + 26, y0 + 44),
-                      (cx, y0 + 62), (cx - 26, y0 + 44), (cx - 26, y0 + 18)],
-                     fill=white)
-        draw.line([cx - 12, y0 + 34, cx - 4, y0 + 44, cx + 14, y0 + 24],
-                  fill=bg, width=4)
-    elif kind == "bat":
-        draw.rectangle([cx - 24, y0 + 10, cx - 8, y0 + 52], fill=white)
-        draw.rectangle([cx - 22, y0 + 52, cx - 10, y0 + 66], fill=white)
-        draw.ellipse([cx + 12, y0 + 14, cx + 34, y0 + 36], fill=(255, 210, 90))
-    elif kind == "quake":
-        draw.line([x0 + 10, y0 + 56, x0 + 60, y0 + 30, x0 + 110, y0 + 52,
-                   x0 + 160, y0 + 28], fill=white, width=4)
-        draw.ellipse([cx - 24, y0 + 8, cx + 24, y0 + 44], fill=(255, 210, 90))
-    elif kind == "drop":
-        draw.polygon([(cx, y0 + 6), (cx + 22, y0 + 34), (cx + 22, y0 + 44),
-                      (cx, y0 + 56), (cx - 22, y0 + 44), (cx - 22, y0 + 34)],
-                     fill=white)
-        draw.ellipse([cx - 22, y0 + 28, cx + 22, y0 + 56], fill=white)
-    elif kind == "star":
-        draw.polygon([(cx, y0 + 6), (cx + 10, y0 + 26), (cx + 32, y0 + 28),
-                      (cx + 16, y0 + 42), (cx + 22, y0 + 62), (cx, y0 + 50),
-                      (cx - 22, y0 + 62), (cx - 16, y0 + 42), (cx - 32, y0 + 28),
-                      (cx - 10, y0 + 26)], fill=(255, 210, 90))
-    elif kind == "lock":
-        lx = x0 + 34
-        draw.rectangle([lx - 18, y0 + 28, lx + 18, y0 + 60], fill=white)
-        draw.arc([lx - 12, y0 + 10, lx + 12, y0 + 36], 180, 360, fill=white,
-                 width=5)
-        draw.ellipse([lx - 3, y0 + 38, lx + 3, y0 + 44], fill=bg)
-        draw.rectangle([lx - 2, y0 + 42, lx + 2, y0 + 52], fill=bg)
-    elif kind == "camera":
-        draw.rectangle([cx - 34, y0 + 18, cx + 34, y0 + 62], fill=white)
-        draw.ellipse([cx - 14, y0 + 28, cx + 14, y0 + 56], fill=bg)
-        draw.ellipse([cx - 8, y0 + 34, cx + 8, y0 + 50], fill=white)
-        draw.rectangle([cx - 12, y0 + 10, cx + 12, y0 + 18], fill=white)
-    elif kind == "flag":
-        draw.rectangle([cx - 4, y0 + 10, cx, y0 + 66], fill=white)
-        draw.polygon([(cx, y0 + 10), (cx + 36, y0 + 18), (cx, y0 + 28)],
-                     fill=(255, 210, 90))
-    elif kind == "cross":
-        kx = x0 + 34
-        draw.rectangle([kx - 7, y0 + 10, kx + 7, y0 + 56], fill=white)
-        draw.rectangle([kx - 22, y0 + 22, kx + 22, y0 + 36], fill=white)
-    size = 30
-    while size > 14 and draw.textlength(big, font=load_font(True, size)) > (x1 - x0) - 16:
-        size -= 2
-    fnt = load_font(True, size)
-    draw.text((x1 - draw.textlength(big, font=fnt) - 8, y1 - size - 8), big,
-              font=fnt, fill=white)
+    PANEL_KINDS[kind](draw, box, bg)
+    _big_word_fit(draw, box, big)
 
 
 # ------------------------------------------------------------------ checks
